@@ -16,17 +16,9 @@ python3 main.py --ros-args -r __node:=webots_controller_Mir100 -p robot_name:=Mi
 # 稍等片刻
 sleep 2
 
-#  # 启动10个机器人控制器
-# for i in {1..10}
-# do
-#     echo "正在启动 youBot$i 控制器..."
-#     python3 main.py --ros-args -r __node:=webots_controller_youBot$i -p robot_name:=youBot$i -p windows_ip:=$WINDOWS_IP -p port:=$PORT &
-#     sleep 2
-# done
-
 # 启动 Cartographer SLAM 算法（包含自动配置的 RViz2）
-# echo "正在启动 Cartographer SLAM 和 RViz2..."
-# ros2 launch ./Cartographer/cartographer.launch.py &
+echo "正在启动 Cartographer SLAM 和 RViz2..."
+ros2 launch ./Cartographer/cartographer.launch.py &
 
 # 稍等片刻待地图初始化
 sleep 3
