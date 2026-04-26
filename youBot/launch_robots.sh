@@ -10,8 +10,8 @@ PORT=1234
 export WEBOTS_HOME="/usr/local/webots"
 
 # 启动SLAM建图机器人控制器，通过 -r __node:=... 设置不同的节点名称
-echo "正在启动 Mir100 控制器..."
-python3 main.py --ros-args -r __node:=webots_controller_Mir100 -p robot_name:=Mir100 -p windows_ip:=$WINDOWS_IP -p port:=$PORT &
+echo "正在启动 youBot 控制器..."
+python3 main.py --ros-args -r __node:=webots_controller_youBot_SLAM -p robot_name:=youBot_SLAM -p windows_ip:=$WINDOWS_IP -p port:=$PORT &
 
 # 稍等片刻
 sleep 2
@@ -23,10 +23,6 @@ sleep 2
 #     python3 main.py --ros-args -r __node:=webots_controller_youBot$i -p robot_name:=youBot$i -p windows_ip:=$WINDOWS_IP -p port:=$PORT &
 #     sleep 2
 # done
-
-# 启动 Cartographer SLAM 算法（包含自动配置的 RViz2）
-echo "正在启动 Cartographer SLAM 和 RViz2..."
-ros2 launch ./Cartographer/cartographer.launch.py &
 
 # 稍等片刻待地图初始化
 sleep 3
