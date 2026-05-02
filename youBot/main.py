@@ -12,7 +12,7 @@ from motion_control import MotionControl
 # ROS 2 消息类型
 from sensor_msgs.msg import LaserScan, Imu
 from nav_msgs.msg import Odometry
-from geometry_msgs.msg import TransformStamped
+from geometry_msgs.msg import TransformStamped, Twist
 from tf2_ros import TransformBroadcaster, StaticTransformBroadcaster
 
 class WebotsRemoteController(Node):
@@ -47,6 +47,8 @@ class WebotsRemoteController(Node):
             self.x = 0.0
             self.y = 0.0
             self.theta = 0.0
+
+            self.cmd_vel_sub = self.create_subscription(Twist, 'cmd_vel', self.cmd_vel_callback, 10)
             
             self.create_timer(self.timestep / 1000.0, self.simulation_step)
         except Exception as e:
@@ -224,6 +226,14 @@ class WebotsRemoteController(Node):
             scan.ranges = [float(r) for r in reversed(ranges[:num_points])]
             
             self.scan_pub.publish(scan)
+
+    def cmd_vel_callback(self, msg):
+        """接收 cmd_vel 消息并控制机器人运动"""
+        linear_x = msg.linear.x
+        linear_y = msg.linear.y
+        angular_z = msg.angular.z
+        
+        self.motion_control.set_velocity(linear_x, linear_y, angular_z)
 
     def simulation_step(self):
         if self.robot.step(self.timestep) == -1:

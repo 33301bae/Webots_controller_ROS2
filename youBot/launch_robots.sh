@@ -2,8 +2,9 @@
 
 # Webots 所在的 Windows 主机 IP 地址
 # 请根据实际情况修改此 IP
-WINDOWS_IP="192.168.50.1"
+WINDOWS_IP="192.168.1.15"
 PORT=1234
+
 
 # 设置 WEBOTS_HOME 环境变量（Ubuntu 上 Webots 的安装路径）
 # 这是为了让外部控制器能够找到必要的库文件
@@ -24,6 +25,8 @@ sleep 2
 #     sleep 2
 # done
 
+# echo "正在启动 Nav2..."
+# ros2 launch navigation2/nav2_bringup.launch.py
 # 稍等片刻待地图初始化
 sleep 3
 
