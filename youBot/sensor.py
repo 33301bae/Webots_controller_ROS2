@@ -1,3 +1,4 @@
+import math
 from controller import GPS, Compass, Camera, Lidar, InertialUnit, Gyro, Accelerometer, PositionSensor
 
 class Sensors:
@@ -39,8 +40,21 @@ class Sensors:
             self.encoders.append(encoder)
     
     def get_encoder_values(self):
-        """获取四个编码器的当前值"""
+        """获取四个编码器的当前值，过滤无效值（如未就绪或NaN）
         return [encoder.getValue() for encoder in self.encoders]
+        
+        返回:
+            list: 包含4个有效编码器值的列表，无效值会被替换为0.0
+        """
+        values = []
+        for i, encoder in enumerate(self.encoders):
+            value = encoder.getValue()
+            # 检查是否有效（非None、非NaN、非无穷大）
+            if value is not None and math.isfinite(value):
+                values.append(value)
+            else:
+                values.append(0.0)
+        return values
     
     def getIMU(self):
         return self.inertial_unit.getRollPitchYaw(), self.gyro.getValues(), self.accelerometer.getValues()
@@ -57,4 +71,3 @@ class Sensors:
             'min_range': self.lidar.getMinRange(),
             'max_range': self.lidar.getMaxRange()
         }
-    

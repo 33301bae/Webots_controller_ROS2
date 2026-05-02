@@ -15,7 +15,7 @@ echo "正在启动 youBot 控制器..."
 python3 main.py --ros-args -r __node:=webots_controller_youBot_SLAM -p robot_name:=youBot_SLAM -p windows_ip:=$WINDOWS_IP -p port:=$PORT &
 
 # 稍等片刻
-sleep 2
+sleep 5
 
 #  # 启动10个机器人控制器
 # for i in {1..10}
@@ -25,8 +25,19 @@ sleep 2
 #     sleep 2
 # done
 
-# echo "正在启动 Nav2..."
-# ros2 launch navigation2/nav2_bringup.launch.py
+# ============================================================
+# 机器人初始位姿设置
+# 在地图上的起始位置 (x, y) 和朝向 (yaw，弧度)
+# 你可以在这里修改，或在命令行中覆盖，例如:
+#   INIT_POSE_X=-1.5 ros2 launch navigation2/navigation2_launch.py
+# ============================================================
+INIT_POSE_X=2.0
+INIT_POSE_Y=6.0
+INIT_YAW=0.0
+
+echo "正在启动 Nav2... (初始位姿: x=$INIT_POSE_X, y=$INIT_POSE_Y, yaw=$INIT_YAW)"
+ros2 launch navigation2/navigation2_launch.py \
+    initial_pose_x:=$INIT_POSE_X initial_pose_y:=$INIT_POSE_Y initial_pose_yaw:=$INIT_YAW
 # 稍等片刻待地图初始化
 sleep 3
 
