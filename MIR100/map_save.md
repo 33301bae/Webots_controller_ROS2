@@ -7,5 +7,7 @@
    - 执行以下命令：
      
      ```
-     ros2 run nav2_map_server map_saver_cli -f /home/bai/桌面/Webots_controller_ROS2/MIR100/map
+      source /opt/ros/humble/setup.bash
+      ros2 run nav2_map_server map_saver_cli -f /home/bai/Webots_controller_ROS2/MIR100/map
      ```
+    

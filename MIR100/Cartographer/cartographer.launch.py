@@ -5,8 +5,8 @@ from launch_ros.actions import Node
 from launch.substitutions import LaunchConfiguration
 
 def generate_launch_description():
-    # 路径配置 - 修正为正确的路径
-    cartographer_config_dir = os.path.join('/home/bai/桌面/Webots_controller_ROS2/MIR100', 'Cartographer')
+    # 路径配置 - 使用当前脚本所在目录（相对于项目根目录）
+    cartographer_config_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)))
     configuration_basename = 'cartographer_2d.lua'
     rviz_config_dir = os.path.join(cartographer_config_dir, 'slam.rviz')
 
@@ -35,7 +35,7 @@ def generate_launch_description():
             name='cartographer_occupancy_grid_node',
             output='screen',
             parameters=[{'use_sim_time': True}],
-            arguments=['-resolution', '0.1'], # 地图分辨率 0.1m
+            arguments=['-resolution', '0.05'], # 地图分辨率 0.05m
         ),
 
         # 3. 启动 RViz2 并加载预设配置

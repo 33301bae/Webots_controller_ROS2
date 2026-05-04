@@ -63,6 +63,6 @@ TRAJECTORY_BUILDER_2D.motion_filter.max_angle_radians = math.rad(0.3) -- 增加�
 
 -- 后端全局优化设置
 POSE_GRAPH.optimize_every_n_nodes = 3  -- 减少优化频率，提高稳定性
-POSE_GRAPH.constraint_builder.min_score = 0.8 -- 提高匹配分数阈值
+POSE_GRAPH.constraint_builder.min_score = 0.85 -- 提高匹配分数阈值
 
 return options

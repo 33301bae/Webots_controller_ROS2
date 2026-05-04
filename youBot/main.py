@@ -123,33 +123,46 @@ class WebotsRemoteController(Node):
 
     def publish_odometry(self):
         """发布里程计数据 (从编码器获取，计算相对位移)"""
-        # 麦轮底盘参数 (根据Youbot模型调整)
-        wheel_radius = 0.05  # 轮子半径 (m)
-        wheel_base = 0.158     # 前后轮距 (m)
-        wheel_track = 0.228    # 左右轮距 (m)
+        # KUKA youBot 麦克纳姆轮底盘参数 (与 motion_control.py 保持一致)
+        wheel_radius = 0.05          # 轮子半径 (m)
+        wheel_base_half = 0.228      # 前后轮距的一半 Lx (m)
+        wheel_track_half = 0.158     # 左右轮距的一半 Ly (m)
+        lever_arm = wheel_base_half + wheel_track_half  # Lx+Ly
+        
         # 获取当前编码器值
         current_encoder_values = self.sensors.get_encoder_values()
         
-        # 计算编码器增量
+        # 计算编码器增量 (弧度)
         encoder_diff = [current_encoder_values[i] - self.last_encoder_values[i] for i in range(4)]
         
-        # 计算每个轮子的线位移
-        wheel_displacements = [diff * wheel_radius for diff in encoder_diff]
+        # 计算每个轮子的线位移 = 编码器增量 * 轮子半径 (m)
+        d = [diff * wheel_radius for diff in encoder_diff]
         
-        # 麦轮底盘运动学模型 (逆向计算)
-        # 轮子顺序：1-右前, 2-左前, 3-右后, 4-左后
-        vx = (wheel_displacements[0] + wheel_displacements[1] + wheel_displacements[2] + wheel_displacements[3]) / 4.0
-        vy = (wheel_displacements[0] - wheel_displacements[1] - wheel_displacements[2] + wheel_displacements[3]) / 4.0
-        rotation_radius = math.sqrt((wheel_base/2)**2 + (wheel_track/2)**2)
-        wz = (-wheel_displacements[0] + wheel_displacements[1] - wheel_displacements[2] + wheel_displacements[3]) / (4.0 * rotation_radius)
+        # 麦克纳姆轮正运动学 (从四轮位移反求机器人速度)
+        # 轮子顺序: 1-右前(RF), 2-左前(LF), 3-右后(RR), 4-左后(LR)
+        # 逆运动学: wheel = r⁻¹ (vx ± vy ± L*wz)
+        #   1 (RF): vx - vy - L*wz
+        #   2 (LF): vx + vy + L*wz
+        #   3 (RR): vx + vy - L*wz
+        #   4 (LR): vx - vy + L*wz
+        # → 正运动学:
+        #   vx = (d1 + d2 + d3 + d4) / (4 * r)
+        #   vy = (-d1 + d2 + d3 - d4) / (4 * r)
+        #   wz = (-d1 + d2 - d3 + d4) / (4 * L * r)
+        #   注意: d_i 已经是线位移 (包含 r 因子), 所以分母中无需再除以 r
         
-        # 计算时间间隔
+        # 计算时间间隔 (s)
         dt = self.timestep / 1000.0
         
-        # 计算位移
-        delta_x = (vx * math.cos(self.theta) - vy * math.sin(self.theta)) * dt
-        delta_y = (vx * math.sin(self.theta) + vy * math.cos(self.theta)) * dt
-        delta_theta = wz * dt
+        # 每个 timestep 的位移增量 (dx, dy, dtheta)
+        dx_robot = (d[0] + d[1] + d[2] + d[3]) / 4.0
+        dy_robot = (d[0] - d[1] - d[2] + d[3]) / 4.0
+        dtheta = (d[0] - d[1] + d[2] - d[3]) / (4.0 * lever_arm)
+        
+        # 从机器人坐标系转换到全局坐标系
+        delta_x = dx_robot * math.cos(self.theta) - dy_robot * math.sin(self.theta)
+        delta_y = dx_robot * math.sin(self.theta) + dy_robot * math.cos(self.theta)
+        delta_theta = dtheta
         
         # 更新位置和姿态
         self.x += delta_x
@@ -157,7 +170,7 @@ class WebotsRemoteController(Node):
         self.theta += delta_theta
         
         # 确保theta在[-pi, pi]范围内
-        self.theta =  math.atan2(math.sin(self.theta), math.cos(self.theta))
+        self.theta = math.atan2(math.sin(self.theta), math.cos(self.theta))
         
         # 创建里程计消息
         odom = Odometry()
@@ -177,10 +190,11 @@ class WebotsRemoteController(Node):
         odom.pose.pose.orientation.z = qz
         odom.pose.pose.orientation.w = qw
         
-        # 设置速度
-        odom.twist.twist.linear.x = vx
-        odom.twist.twist.linear.y = vy
-        odom.twist.twist.angular.z = wz
+        # 设置速度 (位移/时间 = 速度)
+        if dt > 0:
+            odom.twist.twist.linear.x = dx_robot / dt
+            odom.twist.twist.linear.y = dy_robot / dt
+            odom.twist.twist.angular.z = dtheta / dt
         
         # 发布里程计消息
         self.odom_pub.publish(odom)

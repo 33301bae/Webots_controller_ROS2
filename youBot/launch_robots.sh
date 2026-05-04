@@ -33,7 +33,7 @@ sleep 5
 # ============================================================
 INIT_POSE_X=2.0
 INIT_POSE_Y=6.0
-INIT_YAW=0.0
+INIT_YAW=-3.14  # 朝向向下（朝向地图底部）
 
 echo "正在启动 Nav2... (初始位姿: x=$INIT_POSE_X, y=$INIT_POSE_Y, yaw=$INIT_YAW)"
 ros2 launch navigation2/navigation2_launch.py \
