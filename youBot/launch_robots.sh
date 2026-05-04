@@ -31,15 +31,18 @@ sleep 5
 # 你可以在这里修改，或在命令行中覆盖，例如:
 #   INIT_POSE_X=-1.5 ros2 launch navigation2/navigation2_launch.py
 # ============================================================
-INIT_POSE_X=2.0
-INIT_POSE_Y=6.0
+INIT_POSE_X=0.0
+INIT_POSE_Y=0.0
 INIT_YAW=-3.14  # 朝向向下（朝向地图底部）
 
 echo "正在启动 Nav2... (初始位姿: x=$INIT_POSE_X, y=$INIT_POSE_Y, yaw=$INIT_YAW)"
 ros2 launch navigation2/navigation2_launch.py \
-    initial_pose_x:=$INIT_POSE_X initial_pose_y:=$INIT_POSE_Y initial_pose_yaw:=$INIT_YAW
-# 稍等片刻待地图初始化
-sleep 3
+    initial_pose_x:=$INIT_POSE_X initial_pose_y:=$INIT_POSE_Y initial_pose_yaw:=$INIT_YAW &
+
+# 等待 Nav2 就绪
+sleep 10
+# 执行顺序导航
+python3 navigation2/send_goal.py --x1 -5.0 --y1 0.0 --yaw1 -3.14 --x2 3.0 --y2 4.0 --yaw2 1.57
 
 # 等待所有后台进程
 wait
