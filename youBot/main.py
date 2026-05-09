@@ -13,6 +13,7 @@ from motion_control import MotionControl
 from sensor_msgs.msg import LaserScan, Imu
 from nav_msgs.msg import Odometry
 from geometry_msgs.msg import TransformStamped, Twist
+from rosgraph_msgs.msg import Clock
 from tf2_ros import TransformBroadcaster, StaticTransformBroadcaster
 
 class WebotsRemoteController(Node):
@@ -22,6 +23,8 @@ class WebotsRemoteController(Node):
         self.robot_name = self.declare_parameter('robot_name', 'youBot').value
         self.windows_ip = self.declare_parameter('windows_ip', '192.168.50.1').value
         self.port = self.declare_parameter('port', 1234).value
+        if not self.has_parameter('use_sim_time'):
+            self.declare_parameter('use_sim_time', True)
 
         os.environ['WEBOTS_CONTROLLER_URL'] = f'tcp://{self.windows_ip}:{self.port}/{self.robot_name}'
         
@@ -39,6 +42,7 @@ class WebotsRemoteController(Node):
             self.odom_pub = self.create_publisher(Odometry, 'odom', 10)
             self.imu_pub = self.create_publisher(Imu, 'imu/data', 10)
             self.scan_pub = self.create_publisher(LaserScan, 'scan', 10)
+            self.clock_pub = self.create_publisher(Clock, '/clock', 10)
             self.tf_broadcaster = TransformBroadcaster(self)
             self.static_tf_broadcaster = StaticTransformBroadcaster(self)
             
@@ -253,7 +257,11 @@ class WebotsRemoteController(Node):
         if self.robot.step(self.timestep) == -1:
             self.get_logger().info('仿真结束')
             sys.exit(0)
-        
+
+        clock_msg = Clock()
+        clock_msg.clock = self.get_clock().now().to_msg()
+        self.clock_pub.publish(clock_msg)
+
         # 发布里程计数据
         self.publish_odometry()
         # 发布静态变换

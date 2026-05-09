@@ -26,7 +26,8 @@ amcl:
     recovery_alpha_fast: 0.0
     recovery_alpha_slow: 0.0
     resample_interval: 1
-    robot_model_type: "nav2_amcl::DifferentialMotionModel"
+    # robot_model_type: "nav2_amcl::DifferentialMotionModel"
+    robot_model_type: "nav2_amcl::OmniMotionModel"
     save_pose_rate: 0.5
     sigma_hit: 0.2
     tf_broadcast: true
@@ -99,7 +100,7 @@ bt_navigator_rclcpp_node:
 controller_server:
   ros__parameters:
     use_sim_time: true
-    controller_frequency: 10.0
+    controller_frequency: 15.0
     min_x_velocity_threshold: 0.001
     min_y_velocity_threshold: 0.001
     min_theta_velocity_threshold: 0.001
@@ -120,47 +121,53 @@ controller_server:
       xy_goal_tolerance: 0.25
       yaw_goal_tolerance: 0.25
 
-    # DWB 参数 - 适配麦轮全向移动底盘（平滑优化版）
+    # DWB 参数 (高速优化版) - 适配 30×30m 大场景 youBot 麦轮全向底盘 (质量22kg, 尺寸0.56x0.34m)
     FollowPath:
       plugin: "dwb_core::DWBLocalPlanner"
       debug_trajectory_details: True
       min_vel_x: 0.0
-      min_vel_y: -1.0        # 麦轮支持横向移动（负方向）
-      max_vel_x: 1.0         # 降低最大前进速度，减少振荡
-      max_vel_y: 1.0         # 降低麦轮横向移动速度
-      max_vel_theta: 1.5     # 降低最大旋转速度，减轻转向摆动
+      max_vel_x: 1.2
+      min_vel_y: -0.8
+      max_vel_y: 0.8
+      max_vel_theta: 1.0
       min_speed_xy: 0.0
-      max_speed_xy: 1.0      # 降低最大合速度
+      max_speed_xy: 1.5
       min_speed_theta: 0.0
-      # 加速度限制（降低使运动更柔和）
-      acc_lim_x: 0.8
-      acc_lim_y: 0.8         # 麦轮横向加速度
-      acc_lim_theta: 1.0
-      decel_lim_x: -0.8
-      decel_lim_y: -0.8      # 麦轮横向减速度
-      decel_lim_theta: -1.0
-      vx_samples: 8
-      vy_samples: 4          # 麦轮横向速度采样
-      vtheta_samples: 16
-      sim_time: 2.0          # 增加模拟时间，提前规划
-      linear_granularity: 0.05
-      angular_granularity: 0.025
+      acc_lim_x: 2.5
+      acc_lim_y: 2.0
+      acc_lim_theta: 3.5
+      decel_lim_x: -2.5
+      decel_lim_y: -2.0
+      decel_lim_theta: -3.5
+      vx_samples: 15
+      vy_samples: 12
+      vtheta_samples: 20
+      sim_time: 5.0
+      linear_granularity: 0.06
+      angular_granularity: 0.03
       transform_tolerance: 0.2
-      xy_goal_tolerance: 0.1  # 增大终点容差，避免终点附近来回调整
+      xy_goal_tolerance: 0.1
       trans_stopped_velocity: 0.1
       short_circuit_trajectory_evaluation: True
       stateful: True
-      critics: ["RotateToGoal", "Oscillation", "BaseObstacle", "GoalAlign", "PathAlign", "PathDist", "GoalDist"]
-      BaseObstacle.scale: 0.02
-      PathAlign.scale: 8.0     # 降低路径对齐权重，减少微小修正抖动
-      PathAlign.forward_point_distance: 0.1
-      GoalAlign.scale: 4.0     # 降低目标对齐权重
-      GoalAlign.forward_point_distance: 0.1
-      PathDist.scale: 8.0      # 降低路径距离权重
-      GoalDist.scale: 4.0      # 降低目标距离权重
-      RotateToGoal.scale: 4.0  # 降低旋转到目标权重
-      RotateToGoal.slowing_factor: 3.0
-      RotateToGoal.lookahead_time: -1.0
+      critics: ["Twirling", "Oscillation", "BaseObstacle", "GoalAlign", "PathAlign", "PathDist", "GoalDist"]
+      Twirling.scale: 0.5
+      # 震荡检测 - 高速下适度放宽，避免误判卡死
+      Oscillation.scale: 0.4
+      Oscillation.x_only_threshold: 0.3
+      Oscillation.y_only_threshold: 0.3
+      Oscillation.theta_only_threshold: 0.3
+      # 障碍物避让 - 高速下加强避障权重
+      BaseObstacle.scale: 2.5
+      # 路径对齐 - 高速下适度放宽，避免"画龙"
+      PathAlign.scale: 2.5
+      PathAlign.forward_point_distance: 0.3
+      # 目标对齐
+      GoalAlign.scale: 2.5
+      GoalAlign.forward_point_distance: 0.3
+      # 路径距离和目标距离 - 高速下加强，避免偏离路径
+      PathDist.scale: 2.0
+      GoalDist.scale: 2.0
 
 controller_server_rclcpp_node:
   ros__parameters:
@@ -175,15 +182,15 @@ local_costmap:
       robot_base_frame: base_link
       use_sim_time: true
       rolling_window: true
-      width: 3
-      height: 3
-      resolution: 0.05
-      robot_radius: 0.5        # youBot 机器人半径（根据 bounding box 估算）
+      width: 6
+      height: 6
+      resolution: 0.3
+      robot_radius: 0.35       # youBot 底盘半对角线约 0.33m，加 2cm 余量
       plugins: ["obstacle_layer", "voxel_layer", "inflation_layer"]
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        inflation_radius: 1.0
-        cost_scaling_factor: 3.0
+        inflation_radius: 0.85
+        cost_scaling_factor: 5.0
       obstacle_layer:
         plugin: "nav2_costmap_2d::ObstacleLayer"
         enabled: True
@@ -232,8 +239,8 @@ global_costmap:
       global_frame: map
       robot_base_frame: base_link
       use_sim_time: true
-      robot_radius: 0.25        # youBot 机器人半径
-      resolution: 0.05
+      robot_radius: 0.35       # youBot 底盘半对角线约 0.33m，加 2cm 余量
+      resolution: 0.3
       track_unknown_space: true
       plugins: ["static_layer", "obstacle_layer", "voxel_layer", "inflation_layer"]
       obstacle_layer:
@@ -275,8 +282,8 @@ global_costmap:
         map_subscribe_transient_local: True
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        cost_scaling_factor: 3.0
-        inflation_radius: 0.55
+        cost_scaling_factor: 5.0
+        inflation_radius: 0.85
       always_send_full_costmap: True
   global_costmap_client:
     ros__parameters:
@@ -289,6 +296,22 @@ map_server:
   ros__parameters:
     use_sim_time: true
     yaml_filename: "map.yaml"
+
+lifecycle_manager_localization:
+  ros__parameters:
+    use_sim_time: true
+    bond_timeout: 20.0
+    service_timeout: 30.0
+    bond_respawn_max_duration: 30.0
+    attempt_reconnection_before_failing: true
+
+lifecycle_manager_navigation:
+  ros__parameters:
+    use_sim_time: true
+    bond_timeout: 20.0
+    service_timeout: 30.0
+    bond_respawn_max_duration: 30.0
+    attempt_reconnection_before_failing: true
 
 map_saver:
   ros__parameters:

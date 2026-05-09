@@ -1,7 +1,7 @@
 image: map.pgm
 mode: trinary
-resolution: 0.05
-origin: [-20.175, -19.975, 0]
+resolution: 0.3
+origin: [-19.785, -20.185, 0]
 negate: 0
 occupied_thresh: 0.65
 free_thresh: 0.25

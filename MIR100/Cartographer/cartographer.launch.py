@@ -35,7 +35,7 @@ def generate_launch_description():
             name='cartographer_occupancy_grid_node',
             output='screen',
             parameters=[{'use_sim_time': True}],
-            arguments=['-resolution', '0.05'], # 地图分辨率 0.05m
+            arguments=['-resolution', '0.01'], # 地图分辨率 0.05m
         ),
 
         # 3. 启动 RViz2 并加载预设配置

@@ -58,11 +58,11 @@ TRAJECTORY_BUILDER_2D.ceres_scan_matcher.translation_weight = 10.     -- 对里�
 TRAJECTORY_BUILDER_2D.ceres_scan_matcher.rotation_weight = 10.        -- 对里程计旋转的依赖
 
 -- 运动过滤器参数（控制何时更新地图）
-TRAJECTORY_BUILDER_2D.motion_filter.max_distance_meters = 0.2 -- 增加移动距离阈值
-TRAJECTORY_BUILDER_2D.motion_filter.max_angle_radians = math.rad(0.3) -- 增加角度阈值
+TRAJECTORY_BUILDER_2D.motion_filter.max_distance_meters = 0.1 -- 移动距离阈值
+TRAJECTORY_BUILDER_2D.motion_filter.max_angle_radians = math.rad(0.2) -- 增加角度阈值
 
 -- 后端全局优化设置
-POSE_GRAPH.optimize_every_n_nodes = 3  -- 减少优化频率，提高稳定性
-POSE_GRAPH.constraint_builder.min_score = 0.85 -- 提高匹配分数阈值
+POSE_GRAPH.optimize_every_n_nodes = 1  -- 减少优化频率，提高稳定性
+POSE_GRAPH.constraint_builder.min_score = 0.9 -- 回环检测阈值
 
 return options

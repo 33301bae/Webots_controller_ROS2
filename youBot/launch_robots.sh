@@ -10,6 +10,10 @@ PORT=1234
 # 这是为了让外部控制器能够找到必要的库文件
 export WEBOTS_HOME="/usr/local/webots"
 
+# 禁用 Fast-DDS 共享内存传输，强制走 UDP（沙箱/容器环境避免 SHM 权限错误）
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+export FASTRTPS_DEFAULT_PROFILES_FILE="$SCRIPT_DIR/fastdds_disable_shm.xml"
+
 # 启动SLAM建图机器人控制器，通过 -r __node:=... 设置不同的节点名称
 echo "正在启动 youBot 控制器..."
 python3 main.py --ros-args -r __node:=webots_controller_youBot_SLAM -p robot_name:=youBot_SLAM -p windows_ip:=$WINDOWS_IP -p port:=$PORT &
@@ -31,9 +35,9 @@ sleep 5
 # 你可以在这里修改，或在命令行中覆盖，例如:
 #   INIT_POSE_X=-1.5 ros2 launch navigation2/navigation2_launch.py
 # ============================================================
-INIT_POSE_X=0.0
+INIT_POSE_X=-12.0
 INIT_POSE_Y=0.0
-INIT_YAW=-3.14  # 朝向向下（朝向地图底部）
+INIT_YAW=0.0  # 朝向向下（朝向地图底部）
 
 echo "正在启动 Nav2... (初始位姿: x=$INIT_POSE_X, y=$INIT_POSE_Y, yaw=$INIT_YAW)"
 ros2 launch navigation2/navigation2_launch.py \
@@ -42,7 +46,7 @@ ros2 launch navigation2/navigation2_launch.py \
 # 等待 Nav2 就绪
 sleep 10
 # 执行顺序导航
-python3 navigation2/send_goal.py --x1 -5.0 --y1 0.0 --yaw1 -3.14 --x2 3.0 --y2 4.0 --yaw2 1.57
+python3 navigation2/send_goal.py --x1 -2.0 --y1 -2.0 --yaw1 -3.14 --x2 -10.0 --y2 -1.0 --yaw2 -1.57
 
 # 等待所有后台进程
 wait
