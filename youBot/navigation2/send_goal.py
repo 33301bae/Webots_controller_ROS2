@@ -107,7 +107,7 @@ class NavigationGoalSender(Node):
         goal_msg = NavigateToPose.Goal()
         
         goal_msg.pose.header.frame_id = frame_id
-        goal_msg.pose.header.stamp = self.get_clock().now().to_msg()
+        goal_msg.pose.header.stamp = rclpy.time.Time().to_msg()
         
         # 设置位置
         goal_msg.pose.pose.position.x = x

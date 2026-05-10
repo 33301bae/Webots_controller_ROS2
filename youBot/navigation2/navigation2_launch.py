@@ -121,18 +121,18 @@ def generate_launch_description():
 
         # ---- 3. 自动发布初始位姿（替代手动用 RViz 设置 2D Pose Estimate）----
         # Nav2 启动后等待 3 秒，然后向 /initialpose 发布初始位姿
-        ExecuteProcess(
-            cmd=[
-                'python3',
-                os.path.join(launch_dir, 'set_initial_pose.py'),
-                initial_pose_x,
-                initial_pose_y,
-                initial_pose_yaw,
-                '3.0'
-            ],
-            name='set_initial_pose',
-            output='screen',
-        ),
+        # ExecuteProcess(
+        #     cmd=[
+        #         'python3',
+        #         os.path.join(launch_dir, 'set_initial_pose.py'),
+        #         initial_pose_x,
+        #         initial_pose_y,
+        #         initial_pose_yaw,
+        #         '3.0'
+        #     ],
+        #     name='set_initial_pose',
+        #     output='screen',
+        # ),
 
         # ---- 4. 启动 RVIZ2 可视化界面（调试用，可注释掉）----
         Node(

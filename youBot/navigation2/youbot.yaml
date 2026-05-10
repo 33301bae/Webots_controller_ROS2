@@ -39,6 +39,13 @@ amcl:
     z_rand: 0.5
     z_short: 0.05
     scan_topic: scan
+    set_initial_pose: true
+    always_reset_initial_pose: true
+    initial_pose:
+      x: -13.0
+      y: -7.0
+      z: 0.0
+      yaw: 0.0
 
 amcl_map_client:
   ros__parameters:
@@ -54,6 +61,7 @@ bt_navigator:
     global_frame: map
     robot_base_frame: base_link
     odom_topic: /odom
+    transform_tolerance: 1.0
     default_bt_xml_filename: "navigate_w_replanning_and_recovery.xml"
     bt_loop_duration: 10
     default_server_timeout: 20
@@ -112,14 +120,14 @@ controller_server:
     # Progress checker parameters（进度检查器）
     progress_checker:
       plugin: "nav2_controller::SimpleProgressChecker"
-      required_movement_radius: 0.5
-      movement_time_allowance: 10.0
+      required_movement_radius: 0.15
+      movement_time_allowance: 15.0
 
     general_goal_checker:
-      stateful: True
+      stateful: False
       plugin: "nav2_controller::SimpleGoalChecker"
-      xy_goal_tolerance: 0.25
-      yaw_goal_tolerance: 0.25
+      xy_goal_tolerance: 0.5
+      yaw_goal_tolerance: 6.28
 
     # DWB 参数 (高速优化版) - 适配 30×30m 大场景 youBot 麦轮全向底盘 (质量22kg, 尺寸0.56x0.34m)
     FollowPath:
@@ -127,45 +135,48 @@ controller_server:
       debug_trajectory_details: True
       min_vel_x: 0.0
       max_vel_x: 1.2
-      min_vel_y: -0.8
-      max_vel_y: 0.8
-      max_vel_theta: 1.0
-      min_speed_xy: 0.0
+      # min_vel_y: -0.8
+      # max_vel_y: 0.8
+      min_vel_y: -0.0
+      max_vel_y: 0.0
+      max_vel_theta: 0.6
+      min_speed_xy: 0.05
       max_speed_xy: 1.5
       min_speed_theta: 0.0
-      acc_lim_x: 2.5
-      acc_lim_y: 2.0
-      acc_lim_theta: 3.5
+      acc_lim_x: 1.5
+      acc_lim_y: 1.0
+      acc_lim_theta: 1.5
       decel_lim_x: -2.5
       decel_lim_y: -2.0
-      decel_lim_theta: -3.5
+      decel_lim_theta: -1.5
       vx_samples: 15
       vy_samples: 12
-      vtheta_samples: 20
-      sim_time: 5.0
+      vtheta_samples: 12
+      sim_time: 2.5
       linear_granularity: 0.06
       angular_granularity: 0.03
-      transform_tolerance: 0.2
-      xy_goal_tolerance: 0.1
+      transform_tolerance: 1.0
+      xy_goal_tolerance: 0.25
       trans_stopped_velocity: 0.1
       short_circuit_trajectory_evaluation: True
       stateful: True
-      critics: ["Twirling", "Oscillation", "BaseObstacle", "GoalAlign", "PathAlign", "PathDist", "GoalDist"]
+      # 优先级: 障碍物避让 >>> 路径跟随 > 目标接近 > 防转圈
+      critics: ["BaseObstacle", "Oscillation", "PathAlign", "PathDist", "GoalAlign", "GoalDist", "Twirling"]
       Twirling.scale: 0.5
-      # 震荡检测 - 高速下适度放宽，避免误判卡死
-      Oscillation.scale: 0.4
+      # 震荡检测 - 低权重，不干扰避障
+      Oscillation.scale: 0.5
       Oscillation.x_only_threshold: 0.3
       Oscillation.y_only_threshold: 0.3
       Oscillation.theta_only_threshold: 0.3
-      # 障碍物避让 - 高速下加强避障权重
-      BaseObstacle.scale: 2.5
-      # 路径对齐 - 高速下适度放宽，避免"画龙"
-      PathAlign.scale: 2.5
+      # 障碍物避让 - 最高优先级，压倒所有其他代价
+      BaseObstacle.scale: 3.0
+      # 路径对齐 - 在安全前提下跟随路径
+      PathAlign.scale: 5.0
       PathAlign.forward_point_distance: 0.3
-      # 目标对齐
-      GoalAlign.scale: 2.5
+      # 目标对齐 - 最低优先级对齐
+      GoalAlign.scale: 1.0
       GoalAlign.forward_point_distance: 0.3
-      # 路径距离和目标距离 - 高速下加强，避免偏离路径
+      # 路径距离和目标距离
       PathDist.scale: 2.0
       GoalDist.scale: 2.0
 
@@ -184,8 +195,8 @@ local_costmap:
       rolling_window: true
       width: 6
       height: 6
-      resolution: 0.3
-      robot_radius: 0.35       # youBot 底盘半对角线约 0.33m，加 2cm 余量
+      resolution: 0.05
+      robot_radius: 0.4       # youBot 底盘半对角线约 0.33m，加 2cm 余量
       plugins: ["obstacle_layer", "voxel_layer", "inflation_layer"]
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
@@ -239,8 +250,8 @@ global_costmap:
       global_frame: map
       robot_base_frame: base_link
       use_sim_time: true
-      robot_radius: 0.35       # youBot 底盘半对角线约 0.33m，加 2cm 余量
-      resolution: 0.3
+      robot_radius: 0.4       # youBot 底盘半对角线约 0.33m，加 2cm 余量
+      resolution: 0.25
       track_unknown_space: true
       plugins: ["static_layer", "obstacle_layer", "voxel_layer", "inflation_layer"]
       obstacle_layer:
@@ -327,18 +338,12 @@ planner_server:
     use_sim_time: true
     planner_plugins: ["GridBased"]
     GridBased:
-      plugin: "nav2_smac_planner/SmacPlanner2D"
+      plugin: "nav2_navfn_planner/NavfnPlanner"
       tolerance: 0.5
-      downsample_costmap: false
       allow_unknown: true
       max_iterations: 1000000
       max_planning_time: 5.0
-      smooth_path: true
-      minimum_turning_radius: 0.2
-      reverse_penalty: 1.0
-      change_penalty: 1.0
-      non_straight_penalty: 1.05
-      cost_penalty: 1.0
+    transform_tolerance: 1.0
 
 planner_server_rclcpp_node:
   ros__parameters:
@@ -358,12 +363,12 @@ recoveries_server:
       plugin: "nav2_recoveries/Wait"
     global_frame: odom
     robot_base_frame: base_link
-    transform_timeout: 0.1
+    transform_timeout: 0.5
     use_sim_time: true
     simulate_ahead_time: 2.0
     max_rotational_vel: 1.0
     min_rotational_vel: 0.4
-    rotational_acc_lim: 3.2
+    rotational_acc_lim: 2.0
 
 robot_state_publisher:
   ros__parameters:
