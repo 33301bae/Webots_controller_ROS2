@@ -1,0 +1,91 @@
+是否可能：
+    限定小车只能八向移动，且只能设定为固定的速度，比如前进vx = 2,vy = 0等
+
+结论：可行，但无法纯靠 YAML 配置实现，需要修改 main.py。
+
+================================================================================
+                            实现方案总结
+================================================================================
+
+一、为什么纯 YAML 做不到？
+
+    DWB 本地规划器在速度空间 [min_vel, max_vel] 内均匀采样，输出的是连续
+    速度空间中的最优解。YAML 中没有"只输出 N 个方向"、"固定速度幅值"这类
+    配置项。能做到的极限是将 vx/vy 范围与速度幅值范围收紧，方向仍然连续。
+
+二、代码修改：main.py → cmd_vel_callback()
+
+    文件：/home/bai/Webots_controller_ROS2/youBot/main.py
+    位置：cmd_vel_callback 方法（约第 247~253 行）
+
+    修改内容 —— 在接到 cmd_vel 后、调用 set_velocity 前，对速度做两件事：
+      1. 方向量化：用 atan2 算出输入方向角，就近映射到 45° 步长（8 个方向）
+      2. 固定速率：量化后的 vx/vy 乘以固定速度幅值 fixed_speed
+
+    修改后代码：
+
+        def cmd_vel_callback(self, msg):
+            """接收 cmd_vel 消息并控制机器人运动 (八向移动 + 固定速度)"""
+            fixed_speed = 2.0  # 固定线速度 (m/s)，可调
+
+            linear_x = msg.linear.x
+            linear_y = msg.linear.y
+            angular_z = msg.angular.z
+
+            # 方向向量量化到八向（45° 步长）
+            if abs(linear_x) > 1e-6 or abs(linear_y) > 1e-6:
+                angle = math.atan2(linear_y, linear_x)
+                angle_disc = round(angle / (math.pi / 4)) * (math.pi / 4)
+                linear_x = fixed_speed * math.cos(angle_disc)
+                linear_y = fixed_speed * math.sin(angle_disc)
+            else:
+                linear_x = 0.0
+                linear_y = 0.0
+
+            self.motion_control.set_velocity(linear_x, linear_y, angular_z)
+
+    八向映射关系（fixed_speed = 2.0 时）：
+
+        方向      | 输入角度范围         | 输出 vx   | 输出 vy
+        ─────────┼─────────────────────┼───────────┼──────────
+        前进 (N) | (-22.5°, +22.5°]    | +2.0      |  0.0
+        前左(NW) | (+22.5°, +67.5°]    | +1.414    | +1.414
+        左移 (W) | (+67.5°,+112.5°]    |  0.0      | +2.0
+        后左(SW) | (+112.5°,+157.5°]   | -1.414    | +1.414
+        后退 (S) | (±157.5°, ±180°]    | -2.0      |  0.0
+        后右(SE) | (-157.5°,-112.5°]   | -1.414    | -1.414
+        右移 (E) | (-112.5°, -67.5°]   |  0.0      | -2.0
+        前右(NE) | (-67.5°, -22.5°]    | +1.414    | -1.414
+
+    注意：angular_z（旋转角速度）不做量化，原样透传。youBot 是麦克纳姆轮，
+    平移和旋转解耦，即使八向移动中也能同时旋转。
+
+三、YAML 配置辅助优化（可选）
+
+    文件：/home/bai/Webots_controller_ROS2/youBot/navigation2/youbot.yaml
+    位置：controller_server → FollowPath 段落
+
+    将 DWB 的速度采样范围收紧，使其更贴合八向 + 固定速度的需求：
+
+        FollowPath:
+          # ... 其他参数保持不变，修改以下项 ...
+          min_vel_x: -2.0
+          max_vel_x: 2.0
+          min_vel_y: -2.0
+          max_vel_y: 2.0
+          min_speed_xy: 2.0       # DWB 只考虑合速度 ≥ 2 m/s 的轨迹
+          max_speed_xy: 2.0       # DWB 只考虑合速度 ≤ 2 m/s 的轨迹
+          max_vel_theta: 0.0      # 如果不需要旋转，可设为 0
+
+    注意：上面 YAML 修改是辅助性的，让 DWB 的搜索空间更接近目标行为；
+    真正的八向量化必须在 main.py 的 cmd_vel_callback 中完成。
+
+四、效果说明
+
+    - 上层使用方式不变：仍然通过 /cmd_vel 话题发送 Twist 消息
+    - 实际行走效果：小车只会沿 8 个方向（N/NE/E/SE/S/SW/W/NW）以固定速率移动
+    - 旋转不受影响：angular_z 保留原样透传
+    - 速度平滑：motion_control 中已有的低通滤波仍然生效
+
+================================================================================
+请确认以上方案后，再进行代码修改。

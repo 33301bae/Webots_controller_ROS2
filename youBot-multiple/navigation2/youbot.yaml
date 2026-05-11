@@ -169,12 +169,12 @@ controller_server:
       Oscillation.y_only_threshold: 0.3
       Oscillation.theta_only_threshold: 0.3
       # 障碍物避让 - 最高优先级，压倒所有其他代价
-      BaseObstacle.scale: 3.0
+      BaseObstacle.scale: 2.0
       # 路径对齐 - 在安全前提下跟随路径
-      PathAlign.scale: 5.0
+      PathAlign.scale: 2.0
       PathAlign.forward_point_distance: 0.3
       # 目标对齐 - 最低优先级对齐
-      GoalAlign.scale: 1.0
+      GoalAlign.scale: 2.0
       GoalAlign.forward_point_distance: 0.3
       # 路径距离和目标距离
       PathDist.scale: 2.0
@@ -196,7 +196,7 @@ local_costmap:
       width: 6
       height: 6
       resolution: 0.05
-      robot_radius: 0.4       # youBot 底盘半对角线约 0.33m，加 2cm 余量
+      robot_radius: 0.35       # youBot 底盘半对角线约 0.33m，加 2cm 余量
       plugins: ["obstacle_layer", "voxel_layer", "inflation_layer"]
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
@@ -250,7 +250,7 @@ global_costmap:
       global_frame: map
       robot_base_frame: base_link
       use_sim_time: true
-      robot_radius: 0.4       # youBot 底盘半对角线约 0.33m，加 2cm 余量
+      robot_radius: 0.35       # youBot 底盘半对角线约 0.33m，加 2cm 余量
       resolution: 0.25
       track_unknown_space: true
       plugins: ["static_layer", "obstacle_layer", "voxel_layer", "inflation_layer"]
