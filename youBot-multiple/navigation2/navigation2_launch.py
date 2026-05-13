@@ -4,9 +4,8 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
 from launch.actions import IncludeLaunchDescription
-from launch.actions import ExecuteProcess
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import LaunchConfiguration, PythonExpression
 from launch_ros.actions import Node
 
 
@@ -40,6 +39,11 @@ def generate_launch_description():
         default=os.path.join(
             launch_dir,
             'youbot.yaml'))
+
+    # 机器人命名空间（用于隔离多机器人场景下的 TF / 话题）
+    robot_namespace = LaunchConfiguration('namespace', default='')
+    use_namespace = PythonExpression([
+        '"false" if "', robot_namespace, '" == "" else "true"'])
 
     # 机器人初始位姿（可选，用于自动设置 /initialpose）
     initial_pose_x = LaunchConfiguration('initial_pose_x', default='0.0')
@@ -94,6 +98,11 @@ def generate_launch_description():
             description='机器人初始位置 X (map 坐标系)'),
 
         DeclareLaunchArgument(
+            'namespace',
+            default_value=robot_namespace,
+            description='机器人命名空间（空字符串表示单机器人模式）'),
+
+        DeclareLaunchArgument(
             'initial_pose_y',
             default_value='0.0',
             description='机器人初始位置 Y (map 坐标系)'),
@@ -103,9 +112,7 @@ def generate_launch_description():
             default_value='0.0',
             description='机器人初始朝向（弧度）'),
 
-        # ---- 2. 引用 nav2_bringup 的标准启动文件 ----
-        # IncludeLaunchDescription 会将 nav2_bringup 的整个启动流程
-        # 作为子流程嵌入到当前 launch 文件中
+        # ---- 2. Nav2 导航（bringup_launch.py 带命名空间隔离 TF）----
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(
                 [nav2_launch_file_dir, '/bringup_launch.py']),
@@ -113,33 +120,36 @@ def generate_launch_description():
                 'map': map_dir,
                 'use_sim_time': use_sim_time,
                 'params_file': param_dir,
-                'use_composition': 'False',     # 是否使用节点组合（单进程模式）
-                'use_respawn': 'False',         # 节点崩溃后是否自动重启
-                'autostart': 'True'             # nav2 启动后自动开始运行
+                'namespace': robot_namespace,
+                'use_namespace': use_namespace,
+                'use_composition': 'False',
+                'use_respawn': 'False',
+                'autostart': 'True'
             }.items(),
         ),
 
-        # ---- 3. 自动发布初始位姿（替代手动用 RViz 设置 2D Pose Estimate）----
-        # Nav2 启动后等待 3 秒，然后向 /initialpose 发布初始位姿
-        # ExecuteProcess(
-        #     cmd=[
-        #         'python3',
-        #         os.path.join(launch_dir, 'set_initial_pose.py'),
-        #         initial_pose_x,
-        #         initial_pose_y,
-        #         initial_pose_yaw,
-        #         '3.0'
-        #     ],
-        #     name='set_initial_pose',
-        #     output='screen',
-        # ),
-
-        # ---- 4. 启动 RVIZ2 可视化界面（调试用，可注释掉）----
+        # ---- 3. RVIZ2 可视化（调试用，可注释掉）----
+        # 注意：rviz2 不在 Nav2 的 GroupAction 内，需手动重映射 TF 到 namespace 下
         Node(
             package='rviz2',
             executable='rviz2',
             name='rviz2',
             arguments=['-d', rviz_config_dir],
             parameters=[{'use_sim_time': use_sim_time}],
+            remappings=[
+                ('/tf', ['/', robot_namespace, '/tf']),
+                ('/tf_static', ['/', robot_namespace, '/tf_static']),
+                ('/map', ['/', robot_namespace, '/map']),
+                ('/global_costmap/costmap', ['/', robot_namespace, '/global_costmap/costmap']),
+                ('/global_costmap/costmap_updates', ['/', robot_namespace, '/global_costmap/costmap_updates']),
+                ('/local_costmap/costmap', ['/', robot_namespace, '/local_costmap/costmap']),
+                ('/local_costmap/costmap_updates', ['/', robot_namespace, '/local_costmap/costmap_updates']),
+                ('/global_costmap/published_footprint', ['/', robot_namespace, '/global_costmap/published_footprint']),
+                ('/local_costmap/published_footprint', ['/', robot_namespace, '/local_costmap/published_footprint']),
+                ('/global_costmap/voxel_marked_cloud', ['/', robot_namespace, '/global_costmap/voxel_marked_cloud']),
+                ('/local_costmap/voxel_marked_cloud', ['/', robot_namespace, '/local_costmap/voxel_marked_cloud']),
+                ('/downsampled_costmap', ['/', robot_namespace, '/downsampled_costmap']),
+                ('/downsampled_costmap_updates', ['/', robot_namespace, '/downsampled_costmap_updates']),
+            ],
             output='screen'),
     ])
