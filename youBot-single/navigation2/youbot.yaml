@@ -31,7 +31,7 @@ amcl:
     save_pose_rate: 0.5
     sigma_hit: 0.2
     tf_broadcast: true
-    transform_tolerance: 1.0
+    transform_tolerance: 0.1
     update_min_a: 0.2
     update_min_d: 0.25
     z_hit: 0.5
@@ -155,7 +155,7 @@ controller_server:
       sim_time: 2.5
       linear_granularity: 0.06
       angular_granularity: 0.03
-      transform_tolerance: 1.0
+      transform_tolerance: 0.1
       xy_goal_tolerance: 0.25
       trans_stopped_velocity: 0.1
       short_circuit_trajectory_evaluation: True

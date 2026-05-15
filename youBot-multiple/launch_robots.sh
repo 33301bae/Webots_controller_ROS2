@@ -49,7 +49,7 @@ sleep 30
 
 # 对每个机器人执行顺序导航（会自动等待直至 Nav2 动作服务器就绪）
 python3 navigation2/send_goal.py --robot youBot1 --x1 -2.0 --y1 -8.0 --yaw1 0.0 --x2 -10.0 --y2 -1.0 --yaw2 -1.57 &
-python3 navigation2/send_goal.py --robot youBot2 --x1 -2.0 --y1 -8.0 --yaw1 0.0 --x2 -10.0 --y2 -1.0 --yaw2 -1.57 &
+python3 navigation2/send_goal.py --robot youBot2 --x1 0.0 --y1 -8.0 --yaw1 0.0 --x2 10.0 --y2 11.0 --yaw2 -1.57 &
 
 # 等待所有后台进程
 wait
