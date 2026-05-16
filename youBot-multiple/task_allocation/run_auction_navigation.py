@@ -39,18 +39,19 @@ def load_tasks_from_json(path):
     return data.get('robots', []), data.get('tasks', [])
 
 
-def run_navigation(robot_id, x, y, yaw, label, project_root, dry_run=False):
-    """执行单个导航目标点"""
+def run_navigation_pair(robot_id, start_x, start_y, start_yaw,
+                        goal_x, goal_y, goal_yaw, label, project_root, dry_run=False):
+    """执行单个任务的完整两段导航：起点 → 对齐 → 终点 → 对齐"""
     script = project_root / 'navigation2' / 'send_goal.py'
     cmd = [
         sys.executable, str(script),
         '--robot', robot_id,
-        '--x1', str(x),
-        '--y1', str(y),
-        '--yaw1', str(yaw),
-        '--x2', str(x),
-        '--y2', str(y),
-        '--yaw2', str(yaw),
+        '--x1', str(start_x),
+        '--y1', str(start_y),
+        '--yaw1', str(start_yaw),
+        '--x2', str(goal_x),
+        '--y2', str(goal_y),
+        '--yaw2', str(goal_yaw),
     ]
 
     if dry_run:
@@ -66,29 +67,23 @@ def run_navigation(robot_id, x, y, yaw, label, project_root, dry_run=False):
         return False
 
 
-def navigate_robot(robot_id, task_list, task_map, project_root, dry_run):
+def navigate_robot(robot_id, task_list, project_root, dry_run):
     """单个机器人的任务序列执行（串行）"""
     total = len(task_list)
     for i, t in enumerate(task_list):
         desc = t.get('desc', t['id'])
         print(f'[{robot_id}] ({i+1}/{total}) {desc}')
         print(f'  └─ 步骤1: 导航到起点 ({t["start_x"]:.1f}, {t["start_y"]:.1f})')
-
-        success = run_navigation(
-            robot_id, t['start_x'], t['start_y'], t['start_yaw'],
-            f'{t["id"]} 起点', project_root, dry_run,
-        )
-        if not success:
-            print(f'[{robot_id}] ⚠ 任务 {i+1} 起点导航失败，跳过后续任务')
-            break
-
         print(f'  └─ 步骤2: 导航到终点 ({t["goal_x"]:.1f}, {t["goal_y"]:.1f})')
-        success = run_navigation(
-            robot_id, t['goal_x'], t['goal_y'], t['goal_yaw'],
-            f'{t["id"]} 终点', project_root, dry_run,
+
+        success = run_navigation_pair(
+            robot_id,
+            t['start_x'], t['start_y'], t['start_yaw'],
+            t['goal_x'], t['goal_y'], t['goal_yaw'],
+            t['id'], project_root, dry_run,
         )
         if not success:
-            print(f'[{robot_id}] ⚠ 任务 {i+1} 终点导航失败')
+            print(f'[{robot_id}] ⚠ 任务 {i+1} 导航失败')
             break
 
 
@@ -156,7 +151,7 @@ def main():
 
         t = threading.Thread(
             target=navigate_robot,
-            args=(r_id, assigned_tasks, task_map, PROJECT_ROOT, args.dry_run),
+            args=(r_id, assigned_tasks, PROJECT_ROOT, args.dry_run),
         )
         threads.append(t)
         t.start()

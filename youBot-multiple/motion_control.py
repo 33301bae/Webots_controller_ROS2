@@ -94,6 +94,35 @@ class MotionControl:
         self.motor_wheel3.setVelocity(v_wheel3)
         self.motor_wheel4.setVelocity(v_wheel4)
 
+    def set_velocity_no_filter(self, vx, vy, wz):
+        inv_r = 1.0 / self.wheel_radius
+        v_wheel1 = (vx + vy + self.lever_arm * wz) * inv_r
+        v_wheel2 = (vx - vy - self.lever_arm * wz) * inv_r
+        v_wheel3 = (vx - vy + self.lever_arm * wz) * inv_r
+        v_wheel4 = (vx + vy - self.lever_arm * wz) * inv_r
+
+        # 限制速度在电机极限范围内
+        max_speed = 14.8  # rad/s
+        v_wheel1 = max(-max_speed, min(max_speed, v_wheel1))
+        v_wheel2 = max(-max_speed, min(max_speed, v_wheel2))
+        v_wheel3 = max(-max_speed, min(max_speed, v_wheel3))
+        v_wheel4 = max(-max_speed, min(max_speed, v_wheel4))
+
+        # 设置 4 个电机的速度 (rad/s)
+        self.motor_wheel1.setVelocity(v_wheel1)
+        self.motor_wheel2.setVelocity(v_wheel2)
+        self.motor_wheel3.setVelocity(v_wheel3)
+        self.motor_wheel4.setVelocity(v_wheel4)
+
+    def reset_filter(self):
+        self.last_vx = 0.0
+        self.last_vy = 0.0
+        self.last_wz = 0.0
+        self.motor_wheel1.setVelocity(0.0)
+        self.motor_wheel2.setVelocity(0.0)
+        self.motor_wheel3.setVelocity(0.0)
+        self.motor_wheel4.setVelocity(0.0)
+
     def set_motion(self, wheel1_speed, wheel2_speed, wheel3_speed, wheel4_speed):
         """直接设置 4 个电机的速度 (rad/s)"""
         self.motor_wheel1.setVelocity(wheel1_speed)

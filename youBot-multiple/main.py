@@ -12,9 +12,11 @@ from motion_control import MotionControl
 # ROS 2 消息类型
 from sensor_msgs.msg import LaserScan, Imu
 from nav_msgs.msg import Odometry
-from geometry_msgs.msg import TransformStamped, Twist
+from geometry_msgs.msg import TransformStamped, Twist, Point
+from std_msgs.msg import Bool
 from rosgraph_msgs.msg import Clock
 from tf2_ros import TransformBroadcaster, StaticTransformBroadcaster
+from navigation2.fine_alignment import AlignmentNavigator
 
 class WebotsRemoteController(Node):
     def __init__(self):
@@ -37,6 +39,7 @@ class WebotsRemoteController(Node):
 
             self.motion_control = MotionControl(self.robot, self.timestep)
             self.sensors = Sensors(self.robot, self.timestep)
+            self.alignment_navigator = AlignmentNavigator(self.robot, self.sensors, self.motion_control)
             
             # 初始化ROS 2发布器 (使用 robot_name 作为命名空间)
             self.odom_pub = self.create_publisher(Odometry, f'/{self.robot_name}/odom', 10)
@@ -53,6 +56,26 @@ class WebotsRemoteController(Node):
             self.theta = 0.0
 
             self.cmd_vel_sub = self.create_subscription(Twist, f'/{self.robot_name}/cmd_vel', self.cmd_vel_callback, 10)
+
+            self.align_trigger_sub = self.create_subscription(
+                Bool, f'/{self.robot_name}/align_trigger',
+                self.align_trigger_callback, 10)
+            self.align_target_sub = self.create_subscription(
+                Point, f'/{self.robot_name}/align_target',
+                self.align_target_callback, 10)
+            self.align_done_pub = self.create_publisher(
+                Bool, f'/{self.robot_name}/align_done', 10)
+            self.alignment_pending = False
+            self.align_target_x = 0.0
+            self.align_target_y = 0.0
+            self.align_target_yaw = 0.0
+
+            self.backup_pending = False
+            self.BACKUP_VELOCITY = -0.3
+            self.BACKUP_DISTANCE = 1.0
+            self.backup_start_x = 0.0
+            self.backup_start_y = 0.0
+            self.backup_start_theta = 0.0
             
             self.create_timer(self.timestep / 1000.0, self.simulation_step)
         except Exception as e:
@@ -245,13 +268,19 @@ class WebotsRemoteController(Node):
             
             self.scan_pub.publish(scan)
 
+    def align_trigger_callback(self, msg):
+        if msg.data:
+            self.alignment_pending = True
+
+    def align_target_callback(self, msg):
+        self.align_target_x = msg.x
+        self.align_target_y = msg.y
+        self.align_target_yaw = msg.z
+
     def cmd_vel_callback(self, msg):
-        """接收 cmd_vel 消息并控制机器人运动"""
-        linear_x = msg.linear.x
-        linear_y = msg.linear.y
-        angular_z = msg.angular.z
-        
-        self.motion_control.set_velocity(linear_x, linear_y, angular_z)
+        if self.alignment_pending:
+            return
+        self.motion_control.set_velocity(msg.linear.x, msg.linear.y, msg.angular.z)
 
     def simulation_step(self):
         if self.robot.step(self.timestep) == -1:
@@ -270,6 +299,32 @@ class WebotsRemoteController(Node):
         self.publish_imu()
         # 发布激光雷达数据
         self.publish_lidar()
+
+        if self.alignment_pending:
+            target_pos = (self.align_target_x, self.align_target_y)
+            target_yaw = self.align_target_yaw
+            aligned = self.alignment_navigator.align_to(target_pos, target_yaw)
+            if aligned:
+                self.alignment_pending = False
+                self.motion_control.reset_filter()
+                self.backup_pending = True
+                self.backup_start_x = self.x
+                self.backup_start_y = self.y
+                self.backup_start_theta = self.theta
+
+        if self.backup_pending:
+            self.motion_control.set_velocity_no_filter(self.BACKUP_VELOCITY, 0.0, 0.0)
+            dx = self.x - self.backup_start_x
+            dy = self.y - self.backup_start_y
+            cos_t = math.cos(self.backup_start_theta)
+            sin_t = math.sin(self.backup_start_theta)
+            forward_disp = dx * cos_t + dy * sin_t
+            if forward_disp <= -self.BACKUP_DISTANCE:
+                self.backup_pending = False
+                self.motion_control.reset_filter()
+                msg = Bool()
+                msg.data = True
+                self.align_done_pub.publish(msg)
 
         
 def main(args=None):

@@ -71,3 +71,12 @@ class Sensors:
             'min_range': self.lidar.getMinRange(),
             'max_range': self.lidar.getMaxRange()
         }
+
+    def get_gps_values(self):
+        """获取 GPS 坐标 [x, y, z] (Webots 世界坐标系)"""
+        return self.gps.getValues()
+
+    def get_compass_values(self):
+        """获取朝向角 yaw (rad)，用 IMU 替代指南针"""
+        imu_vals = self.inertial_unit.getRollPitchYaw()
+        return imu_vals[2] if imu_vals else 0.0

@@ -23,6 +23,8 @@ from rclpy.action import ActionClient
 from rclpy.node import Node
 from action_msgs.msg import GoalStatus
 from nav2_msgs.action import NavigateToPose
+from std_msgs.msg import Bool
+from geometry_msgs.msg import Point
 
 
 class NavigationGoalSender(Node):
@@ -52,6 +54,18 @@ class NavigationGoalSender(Node):
             self.get_logger().error('Nav2 导航动作服务器连接超时！')
             raise RuntimeError('Nav2 action server not available')
         self.get_logger().info('成功连接到 Nav2 导航动作服务器')
+
+        if robot_namespace and robot_namespace != '':
+            align_trigger_topic = f'/{robot_namespace}/align_trigger'
+            align_done_topic = f'/{robot_namespace}/align_done'
+        else:
+            align_trigger_topic = '/align_trigger'
+            align_done_topic = '/align_done'
+
+        self.align_trigger_pub = self.create_publisher(Bool, align_trigger_topic, 10)
+        self.align_target_pub = self.create_publisher(Point, align_trigger_topic.replace('trigger', 'target'), 10)
+        self.align_done_sub = self.create_subscription(Bool, align_done_topic, self.align_done_callback, 10)
+        self.waiting_align = False
 
     def send_goal_callback(self, future):
         """发送目标后的回调"""
@@ -89,6 +103,10 @@ class NavigationGoalSender(Node):
         remaining = feedback.distance_remaining
         if remaining is not None:
             self.get_logger().info(f'  剩余距离: {remaining:.2f} m', throttle_duration_sec=2.0)
+
+    def align_done_callback(self, msg):
+        if msg.data:
+            self.waiting_align = False
 
     def send_goal(self, x, y, yaw, frame_id='map'):
         """
@@ -181,30 +199,42 @@ def main():
         # 保持 spinning 直到所有导航完成
         while rclpy.ok() and not sender.nav_completed:
             rclpy.spin_once(sender, timeout_sec=0.1)
-            
+
             if sender.nav_completed:
-                if sender.goal_success and sender.current_goal_index == 0:
-                    # 点1到达成功，发送点2
-                    sender.get_logger().info('✓ 目标点 1 到达完成')
+                if sender.goal_success:
+                    sender.get_logger().info(f'✓ 目标点 {sender.current_goal_index + 1} 到达完成')
+
+                    current_point = sender.points[sender.current_goal_index]
+                    target_msg = Point()
+                    target_msg.x = current_point[0]
+                    target_msg.y = current_point[1]
+                    target_msg.z = current_point[2]
+                    sender.align_target_pub.publish(target_msg)
+
+                    align_msg = Bool()
+                    align_msg.data = True
+                    sender.align_trigger_pub.publish(align_msg)
+                    sender.get_logger().info('  触发精细对齐，等待完成...')
+                    sender.waiting_align = True
+
+                    while rclpy.ok() and sender.waiting_align:
+                        rclpy.spin_once(sender, timeout_sec=0.1)
+
+                    sender.get_logger().info('  ✓ 对齐完成')
                     sender.get_logger().info('')
-                    
-                    sender.current_goal_index = 1
-                    sender.get_logger().info('>>> 步骤 2/2: 前往目标点 2')
-                    x, y, yaw = point2
-                    sender.send_goal(x, y, yaw)
-                    sender.nav_completed = False
-                    
-                elif sender.goal_success and sender.current_goal_index == 1:
-                    # 点2到达成功
-                    sender.get_logger().info('✓ 目标点 2 到达完成')
-                    sender.get_logger().info('')
-                    sender.get_logger().info('=' * 50)
-                    sender.get_logger().info('  所有导航任务已成功完成！')
-                    sender.get_logger().info('=' * 50)
-                    break
-                    
+
+                    if sender.current_goal_index == 0:
+                        sender.current_goal_index = 1
+                        sender.get_logger().info('>>> 步骤 2/2: 前往目标点 2')
+                        x, y, yaw = point2
+                        sender.send_goal(x, y, yaw)
+                    else:
+                        sender.get_logger().info('=' * 50)
+                        sender.get_logger().info('  所有导航任务已成功完成！')
+                        sender.get_logger().info('=' * 50)
+                        break
+
                 elif not sender.goal_success:
-                    # 导航失败
                     if sender.current_goal_index == 0:
                         sender.get_logger().error('前往目标点 1 失败，终止导航任务')
                     else:
