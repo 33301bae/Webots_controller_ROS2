@@ -45,11 +45,6 @@ def generate_launch_description():
     use_namespace = PythonExpression([
         '"false" if "', robot_namespace, '" == "" else "true"'])
 
-    # 机器人初始位姿（可选，用于自动设置 /initialpose）
-    initial_pose_x = LaunchConfiguration('initial_pose_x', default='0.0')
-    initial_pose_y = LaunchConfiguration('initial_pose_y', default='0.0')
-    initial_pose_yaw = LaunchConfiguration('initial_pose_yaw', default='0.0')
-
     # ============================================================
     # 核心：引用 nav2_bringup 官方启动文件
     # nav2_bringup 包会帮我们启动所有导航组件，包括：
@@ -93,24 +88,9 @@ def generate_launch_description():
             description='是否使用仿真时钟（Webots/Gazebo 仿真设为 true）'),
 
         DeclareLaunchArgument(
-            'initial_pose_x',
-            default_value='0.0',
-            description='机器人初始位置 X (map 坐标系)'),
-
-        DeclareLaunchArgument(
             'namespace',
             default_value=robot_namespace,
             description='机器人命名空间（空字符串表示单机器人模式）'),
-
-        DeclareLaunchArgument(
-            'initial_pose_y',
-            default_value='0.0',
-            description='机器人初始位置 Y (map 坐标系)'),
-
-        DeclareLaunchArgument(
-            'initial_pose_yaw',
-            default_value='0.0',
-            description='机器人初始朝向（弧度）'),
 
         # ---- 2. Nav2 导航（bringup_launch.py 带命名空间隔离 TF）----
         IncludeLaunchDescription(

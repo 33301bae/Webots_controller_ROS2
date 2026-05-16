@@ -4,7 +4,6 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
 from launch.actions import IncludeLaunchDescription
-from launch.actions import ExecuteProcess
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
@@ -40,11 +39,6 @@ def generate_launch_description():
         default=os.path.join(
             launch_dir,
             'youbot.yaml'))
-
-    # 机器人初始位姿（可选，用于自动设置 /initialpose）
-    initial_pose_x = LaunchConfiguration('initial_pose_x', default='0.0')
-    initial_pose_y = LaunchConfiguration('initial_pose_y', default='0.0')
-    initial_pose_yaw = LaunchConfiguration('initial_pose_yaw', default='0.0')
 
     # ============================================================
     # 核心：引用 nav2_bringup 官方启动文件
@@ -88,21 +82,6 @@ def generate_launch_description():
             default_value='true',
             description='是否使用仿真时钟（Webots/Gazebo 仿真设为 true）'),
 
-        DeclareLaunchArgument(
-            'initial_pose_x',
-            default_value='0.0',
-            description='机器人初始位置 X (map 坐标系)'),
-
-        DeclareLaunchArgument(
-            'initial_pose_y',
-            default_value='0.0',
-            description='机器人初始位置 Y (map 坐标系)'),
-
-        DeclareLaunchArgument(
-            'initial_pose_yaw',
-            default_value='0.0',
-            description='机器人初始朝向（弧度）'),
-
         # ---- 2. 引用 nav2_bringup 的标准启动文件 ----
         # IncludeLaunchDescription 会将 nav2_bringup 的整个启动流程
         # 作为子流程嵌入到当前 launch 文件中
@@ -119,22 +98,7 @@ def generate_launch_description():
             }.items(),
         ),
 
-        # ---- 3. 自动发布初始位姿（替代手动用 RViz 设置 2D Pose Estimate）----
-        # Nav2 启动后等待 3 秒，然后向 /initialpose 发布初始位姿
-        # ExecuteProcess(
-        #     cmd=[
-        #         'python3',
-        #         os.path.join(launch_dir, 'set_initial_pose.py'),
-        #         initial_pose_x,
-        #         initial_pose_y,
-        #         initial_pose_yaw,
-        #         '3.0'
-        #     ],
-        #     name='set_initial_pose',
-        #     output='screen',
-        # ),
-
-        # ---- 4. 启动 RVIZ2 可视化界面（调试用，可注释掉）----
+        # ---- 3. 启动 RVIZ2 可视化界面（调试用，可注释掉）----
         Node(
             package='rviz2',
             executable='rviz2',

@@ -1,3 +1,5 @@
+import math
+
 class MotionControl:
     def __init__(self, robot, timestep):
         self.robot = robot
@@ -29,6 +31,10 @@ class MotionControl:
         self.last_wz = 0.0
         self.filter_alpha = 0.15  # 平滑系数 (越小越平滑)
 
+        # 大幅度转弯抑制直行的参数
+        self.turn_angle_threshold = 1.047  # 60度 (弧度)，超过此角速度时抑制直行
+        self.min_linear_speed = 0.05       # 最小直行速度阈值 (m/s)，低于此值认为已停止
+
     def set_velocity(self, vx, vy, wz):
         """设置机器人速度
         使用麦克纳姆轮标准逆运动学公式 (适用于标准 KUKA youBot)
@@ -44,6 +50,17 @@ class MotionControl:
             wheel3 (RR): 右后 - ExteriorWheel (辊子方向 \\ )
             wheel4 (LR): 左后 - InteriorWheel (辊子方向 / )
         """
+        # 大幅度转弯（超过60°/s时）抑制直行，只原地旋转
+        linear_speed = math.sqrt(vx**2 + vy**2)
+        if abs(wz) > self.turn_angle_threshold and linear_speed > self.min_linear_speed:
+            # 转弯半径过小 → 大幅度转弯 → 只旋转不直行
+            vx = 0.0
+            vy = 0.0
+        elif abs(wz) > 0.3 and linear_speed <= self.min_linear_speed:
+            # 纯大幅度旋转时，确保直行速度为0（消除微小噪声）
+            vx = 0.0
+            vy = 0.0
+
         # 对输入速度做低通滤波，消除 cmd_vel 的突变抖动
         vx = self.last_vx + self.filter_alpha * (vx - self.last_vx)
         vy = self.last_vy + self.filter_alpha * (vy - self.last_vy)
