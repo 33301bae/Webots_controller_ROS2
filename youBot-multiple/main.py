@@ -89,8 +89,8 @@ class WebotsRemoteController(Node):
         # 1. Lidar TF
         t_lidar = TransformStamped()
         t_lidar.header.stamp = now
-        t_lidar.header.frame_id = f'{self.robot_name}/base_link'
-        t_lidar.child_frame_id = f'{self.robot_name}/lidar'
+        t_lidar.header.frame_id = 'base_link'
+        t_lidar.child_frame_id = 'lidar'
         t_lidar.transform.translation.x = 0.0
         t_lidar.transform.translation.y = 0.0
         t_lidar.transform.translation.z = 0.2
@@ -99,8 +99,8 @@ class WebotsRemoteController(Node):
         # 2. IMU TF
         t_imu = TransformStamped()
         t_imu.header.stamp = now
-        t_imu.header.frame_id = f'{self.robot_name}/base_link'
-        t_imu.child_frame_id = f'{self.robot_name}/imu_link'
+        t_imu.header.frame_id = 'base_link'
+        t_imu.child_frame_id = 'imu_link'
         t_imu.transform.translation.x = 0.0
         t_imu.transform.translation.y = 0.0
         t_imu.transform.translation.z = 0.0
@@ -117,7 +117,7 @@ class WebotsRemoteController(Node):
             
         imu_msg = Imu()
         imu_msg.header.stamp = self.get_clock().now().to_msg()
-        imu_msg.header.frame_id = f'{self.robot_name}/imu_link'
+        imu_msg.header.frame_id = 'imu_link'
         
         # Orientation (Webots returns roll, pitch, yaw)
         qx, qy, qz, qw = self.euler_to_quaternion(imu_vals[0], imu_vals[1], imu_vals[2])
@@ -202,8 +202,8 @@ class WebotsRemoteController(Node):
         # 创建里程计消息
         odom = Odometry()
         odom.header.stamp = self.get_clock().now().to_msg()
-        odom.header.frame_id = f'{self.robot_name}/odom'
-        odom.child_frame_id = f'{self.robot_name}/base_link'
+        odom.header.frame_id = 'odom'
+        odom.child_frame_id = 'base_link'
         
         # 设置位置
         odom.pose.pose.position.x = self.x
@@ -229,8 +229,8 @@ class WebotsRemoteController(Node):
         # 发布TF变换
         t = TransformStamped()
         t.header.stamp = odom.header.stamp
-        t.header.frame_id = f'{self.robot_name}/odom'
-        t.child_frame_id = f'{self.robot_name}/base_link'
+        t.header.frame_id = 'odom'
+        t.child_frame_id = 'base_link'
         t.transform.translation.x = self.x
         t.transform.translation.y = self.y
         t.transform.translation.z = 0.0
@@ -251,7 +251,7 @@ class WebotsRemoteController(Node):
         if ranges and info:
             scan = LaserScan()
             scan.header.stamp = self.get_clock().now().to_msg()
-            scan.header.frame_id = f'{self.robot_name}/lidar'
+            scan.header.frame_id = 'lidar'
             
             # Webots Lidar 参数转换
             # 注意：Webots 的激光数据是从右向左的，需要反转以符合 ROS 标准

@@ -15,7 +15,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 export FASTRTPS_DEFAULT_PROFILES_FILE="$SCRIPT_DIR/fastdds_disable_shm.xml"
 
 # 启动机器人控制器，通过 -r 重映射 TF 到各自话题隔离冲突
-for i in {1..2}
+for i in {1..3}
 do
     echo "正在启动 youBot$i 控制器..."
     python3 main.py --ros-args \
@@ -26,23 +26,25 @@ do
     sleep 2
 done
 
-# 为每个机器人启动独立的 Nav2 实例（每个机器人需设置各自的初始位姿和参数文件）
+# 为每个机器人启动独立的 Nav2 实例（每个机器人需设置各自的参数文件）
+# 注意：初始位姿在对应的 YAML 参数文件中配置（amcl.initial_pose）
 echo "正在启动 youBot1 的 Nav2... "
 ros2 launch navigation2/navigation2_launch.py \
     params_file:=navigation2/youBot1.yaml \
-    namespace:=youBot1 \
-    initial_pose_x:=-13.0 \
-    initial_pose_y:=-7.0 \
-    initial_pose_yaw:=0.0 &
-sleep 3
+    namespace:=youBot1 &
+sleep 5
 
 echo "正在启动 youBot2 的 Nav2... "
 ros2 launch navigation2/navigation2_launch.py \
     params_file:=navigation2/youBot2.yaml \
-    namespace:=youBot2 \
-    initial_pose_x:=0.0 \
-    initial_pose_y:=8.0 \
-    initial_pose_yaw:=0.0 &
+    namespace:=youBot2 &
+sleep 5
+
+echo "正在启动 youBot3 的 Nav2... "
+ros2 launch navigation2/navigation2_launch.py \
+    params_file:=navigation2/youBot3.yaml \
+    namespace:=youBot3 &
+sleep 5
 
 # 等待 Nav2 就绪
 sleep 20

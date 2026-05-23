@@ -117,7 +117,8 @@ def main():
     else:
         robots = [
             {'id': 'youBot1', 'x': -13.0, 'y': -7.0},
-            {'id': 'youBot2', 'x': 0.0,   'y': 8.0},
+            {'id': 'youBot2', 'x': 12.0,   'y': 6.0},
+            {'id': 'youBot3', 'x': 0.0,   'y': 0.0},
         ]
         tasks = make_tasks_from_pairs(START_POINTS, GOAL_POINTS, n=7, seed=args.seed)
 

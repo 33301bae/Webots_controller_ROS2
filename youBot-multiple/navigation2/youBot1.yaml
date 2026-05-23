@@ -6,7 +6,7 @@ amcl:
     alpha3: 0.2
     alpha4: 0.2
     alpha5: 0.2
-    base_frame_id: "youBot1/base_link"
+    base_frame_id: "base_link"
     beam_skip_distance: 0.5
     beam_skip_error_threshold: 0.9
     beam_skip_threshold: 0.3
@@ -20,7 +20,7 @@ amcl:
     max_beams: 60
     max_particles: 2000
     min_particles: 500
-    odom_frame_id: "youBot1/odom"
+    odom_frame_id: "odom"
     pf_err: 0.05
     pf_z: 0.99
     recovery_alpha_fast: 0.0
@@ -59,7 +59,7 @@ bt_navigator:
   ros__parameters:
     use_sim_time: true
     global_frame: map
-    robot_base_frame: youBot1/base_link
+    robot_base_frame: base_link
     odom_topic: odom
     transform_tolerance: 1.0
     default_bt_xml_filename: "navigate_w_replanning_and_recovery.xml"
@@ -189,12 +189,12 @@ local_costmap:
     ros__parameters:
       update_frequency: 5.0
       publish_frequency: 2.0
-      global_frame: youBot1/odom
-      robot_base_frame: youBot1/base_link
+      global_frame: odom
+      robot_base_frame: base_link
       use_sim_time: true
       rolling_window: true
-      width: 30
-      height: 30
+      width: 20
+      height: 20
       resolution: 0.1
       robot_radius: 0.35       # youBot 底盘半对角线约 0.33m，加 2cm 余量
       plugins: ["obstacle_layer", "voxel_layer", "inflation_layer"]
@@ -248,12 +248,12 @@ global_costmap:
       update_frequency: 1.0
       publish_frequency: 1.0
       global_frame: map
-      robot_base_frame: youBot1/base_link
+      robot_base_frame: base_link
       use_sim_time: true
       robot_radius: 0.35       # youBot 底盘半对角线约 0.33m，加 2cm 余量
       resolution: 0.25
       track_unknown_space: true
-      plugins: ["static_layer", "obstacle_layer", "voxel_layer", "inflation_layer"]
+      plugins: ["static_layer", "voxel_layer", "inflation_layer"]
       obstacle_layer:
         plugin: "nav2_costmap_2d::ObstacleLayer"
         enabled: True
@@ -334,15 +334,15 @@ map_saver:
 
 planner_server:
   ros__parameters:
-    expected_planner_frequency: 20.0
+    expected_planner_frequency: 15.0
     use_sim_time: true
     planner_plugins: ["GridBased"]
     GridBased:
-      # plugin: "nav2_navfn_planner/NavfnPlanner"
-      plugin: "nav2_theta_star_planner/ThetaStarPlanner"  # 改用 Theta*
+      plugin: "nav2_navfn_planner/NavfnPlanner"
+      # plugin: "nav2_theta_star_planner/ThetaStarPlanner"  # 改用 Theta*
       tolerance: 0.5
       allow_unknown: true
-      max_iterations: 1000000
+      max_iterations: 10000
       max_planning_time: 5.0
     transform_tolerance: 1.0
 
@@ -362,8 +362,8 @@ recoveries_server:
       plugin: "nav2_recoveries/BackUp"
     wait:
       plugin: "nav2_recoveries/Wait"
-    global_frame: youBot1/odom
-    robot_base_frame: youBot1/base_link
+    global_frame: odom
+    robot_base_frame: base_link
     transform_timeout: 0.5
     use_sim_time: true
     simulate_ahead_time: 2.0
