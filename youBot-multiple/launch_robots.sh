@@ -2,7 +2,7 @@
 
 # Webots 所在的 Windows 主机 IP 地址
 # 请根据实际情况修改此 IP
-WINDOWS_IP="192.168.1.15"
+WINDOWS_IP="192.168.80.1"
 PORT=1234
 
 
@@ -45,7 +45,7 @@ ros2 launch navigation2/navigation2_launch.py \
     initial_pose_yaw:=0.0 &
 
 # 等待 Nav2 就绪
-sleep 30
+sleep 20
 
 echo ""
 echo "=================================================="

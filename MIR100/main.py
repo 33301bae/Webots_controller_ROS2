@@ -86,43 +86,47 @@ class WebotsRemoteController(Node):
 
     def publish_imu(self):
         """发布 IMU 数据"""
-        imu_vals, gyro_vals, accel_vals = self.sensors.get_imu_data()
+        gyro_vals, accel_vals, compass_vals = self.sensors.get_imu_data()
 
-        if (imu_vals is None or 
-            any(math.isnan(val) for val in imu_vals)):
+        if (gyro_vals is None or accel_vals is None or compass_vals is None or
+            any(math.isnan(val) for val in gyro_vals) or
+            any(math.isnan(val) for val in accel_vals) or
+            any(math.isnan(val) for val in compass_vals)):
             return
-            
+
         imu_msg = Imu()
         imu_msg.header.stamp = self.get_clock().now().to_msg()
         imu_msg.header.frame_id = 'imu_link'
-        
-        # Orientation (Webots returns roll, pitch, yaw)
-        qx, qy, qz, qw = self.euler_to_quaternion(imu_vals[0], imu_vals[1], imu_vals[2])
+
+        # Orientation: roll/pitch from accelerometer (gravity vector), yaw from compass
+        roll = math.atan2(accel_vals[1], accel_vals[2])
+        pitch = math.atan2(-accel_vals[0], math.sqrt(accel_vals[1]**2 + accel_vals[2]**2))
+        yaw = math.atan2(compass_vals[1], compass_vals[0])
+        qx, qy, qz, qw = self.euler_to_quaternion(roll, pitch, yaw)
         imu_msg.orientation.x = qx
         imu_msg.orientation.y = qy
         imu_msg.orientation.z = qz
         imu_msg.orientation.w = qw
-        
-        # Angular velocity
-        if gyro_vals and not any(math.isnan(val) for val in gyro_vals):
-            imu_msg.angular_velocity.x = gyro_vals[0]
-            imu_msg.angular_velocity.y = gyro_vals[1]
-            imu_msg.angular_velocity.z = gyro_vals[2]
-        else:
-            imu_msg.angular_velocity.x = 0.0
-            imu_msg.angular_velocity.y = 0.0
-            imu_msg.angular_velocity.z = 0.0
-            
-        # Linear acceleration
-        if accel_vals and not any(math.isnan(val) for val in accel_vals):
-            imu_msg.linear_acceleration.x = accel_vals[0]
-            imu_msg.linear_acceleration.y = accel_vals[1]
-            imu_msg.linear_acceleration.z = accel_vals[2]
-        else:
-            imu_msg.linear_acceleration.x = 0.0
-            imu_msg.linear_acceleration.y = 0.0
-            imu_msg.linear_acceleration.z = 0.0
-            
+        imu_msg.orientation_covariance[0] = 1e-2
+        imu_msg.orientation_covariance[4] = 1e-2
+        imu_msg.orientation_covariance[8] = 1e-1
+
+        # Angular velocity from gyroscope
+        imu_msg.angular_velocity.x = gyro_vals[0]
+        imu_msg.angular_velocity.y = gyro_vals[1]
+        imu_msg.angular_velocity.z = gyro_vals[2]
+        imu_msg.angular_velocity_covariance[0] = 1e-3
+        imu_msg.angular_velocity_covariance[4] = 1e-3
+        imu_msg.angular_velocity_covariance[8] = 1e-3
+
+        # Linear acceleration from accelerometer
+        imu_msg.linear_acceleration.x = accel_vals[0]
+        imu_msg.linear_acceleration.y = accel_vals[1]
+        imu_msg.linear_acceleration.z = accel_vals[2]
+        imu_msg.linear_acceleration_covariance[0] = 1e-2
+        imu_msg.linear_acceleration_covariance[4] = 1e-2
+        imu_msg.linear_acceleration_covariance[8] = 1e-2
+
         self.imu_pub.publish(imu_msg)
 
     def euler_to_quaternion(self, roll, pitch, yaw):

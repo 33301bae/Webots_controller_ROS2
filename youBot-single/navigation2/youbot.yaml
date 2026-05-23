@@ -338,7 +338,8 @@ planner_server:
     use_sim_time: true
     planner_plugins: ["GridBased"]
     GridBased:
-      plugin: "nav2_navfn_planner/NavfnPlanner"
+      # plugin: "nav2_navfn_planner/NavfnPlanner"
+      plugin: "nav2_theta_star_planner/ThetaStarPlanner"  # 改用 Theta*
       tolerance: 0.5
       allow_unknown: true
       max_iterations: 1000000

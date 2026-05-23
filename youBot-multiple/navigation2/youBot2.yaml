@@ -169,7 +169,7 @@ controller_server:
       Oscillation.y_only_threshold: 0.3
       Oscillation.theta_only_threshold: 0.3
       # 障碍物避让 - 最高优先级，压倒所有其他代价
-      BaseObstacle.scale: 2.0
+      BaseObstacle.scale: 4.0
       # 路径对齐 - 在安全前提下跟随路径
       PathAlign.scale: 2.0
       PathAlign.forward_point_distance: 0.3
@@ -193,21 +193,21 @@ local_costmap:
       robot_base_frame: youBot2/base_link
       use_sim_time: true
       rolling_window: true
-      width: 6
-      height: 6
+      width: 30
+      height: 30
       resolution: 0.1
       robot_radius: 0.35       # youBot 底盘半对角线约 0.33m，加 2cm 余量
       plugins: ["obstacle_layer", "voxel_layer", "inflation_layer"]
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        inflation_radius: 0.85
-        cost_scaling_factor: 5.0
+        inflation_radius: 0.95
+        cost_scaling_factor: 3.0
       obstacle_layer:
         plugin: "nav2_costmap_2d::ObstacleLayer"
         enabled: True
         observation_sources: scan
         scan:
-          topic: scan
+          topic: /youBot2/scan
           max_obstacle_height: 2.0
           clearing: True
           marking: True
@@ -223,7 +223,7 @@ local_costmap:
         mark_threshold: 0
         observation_sources: scan
         scan:
-          topic: scan
+          topic: /youBot2/scan
           max_obstacle_height: 2.0
           clearing: True
           marking: True
@@ -259,7 +259,7 @@ global_costmap:
         enabled: True
         observation_sources: scan
         scan:
-          topic: scan
+          topic: /youBot2/scan
           max_obstacle_height: 2.0
           clearing: True
           marking: True
@@ -279,7 +279,7 @@ global_costmap:
         mark_threshold: 0
         observation_sources: scan
         scan:
-          topic: scan
+          topic: /youBot2/scan
           max_obstacle_height: 2.0
           clearing: True
           marking: True
@@ -338,7 +338,8 @@ planner_server:
     use_sim_time: true
     planner_plugins: ["GridBased"]
     GridBased:
-      plugin: "nav2_navfn_planner/NavfnPlanner"
+      # plugin: "nav2_navfn_planner/NavfnPlanner"
+      plugin: "nav2_theta_star_planner/ThetaStarPlanner"  # 改用 Theta*
       tolerance: 0.5
       allow_unknown: true
       max_iterations: 1000000

@@ -48,9 +48,9 @@ MAP_BUILDER.use_trajectory_builder_2d = true
 TRAJECTORY_BUILDER_2D.min_range = 0.1         -- 激光雷达最小有效距离
 TRAJECTORY_BUILDER_2D.max_range = 30.0         -- 激光雷达最大有效距离
 TRAJECTORY_BUILDER_2D.missing_data_ray_length = 5. -- 缺失数据时的射线长度
-TRAJECTORY_BUILDER_2D.use_imu_data = false     -- 暂时不使用 IMU 数据，简化测试
+TRAJECTORY_BUILDER_2D.use_imu_data = true     -- 启用 IMU 数据，提高旋转估计精度
 TRAJECTORY_BUILDER_2D.use_online_correlative_scan_matching = true -- 必须开启：增强实时匹配能力
-TRAJECTORY_BUILDER_2D.num_accumulated_range_data = 1
+TRAJECTORY_BUILDER_2D.num_accumulated_range_data = 2
 
 -- 调整扫描匹配权重，合理平衡激光和里程计
 TRAJECTORY_BUILDER_2D.ceres_scan_matcher.occupied_space_weight = 80. -- 激光匹配权重
@@ -58,11 +58,11 @@ TRAJECTORY_BUILDER_2D.ceres_scan_matcher.translation_weight = 10.     -- 对里�
 TRAJECTORY_BUILDER_2D.ceres_scan_matcher.rotation_weight = 10.        -- 对里程计旋转的依赖
 
 -- 运动过滤器参数（控制何时更新地图）
-TRAJECTORY_BUILDER_2D.motion_filter.max_distance_meters = 0.1 -- 移动距离阈值
-TRAJECTORY_BUILDER_2D.motion_filter.max_angle_radians = math.rad(0.2) -- 增加角度阈值
+TRAJECTORY_BUILDER_2D.motion_filter.max_distance_meters = 0.2 -- 移动距离阈值
+TRAJECTORY_BUILDER_2D.motion_filter.max_angle_radians = math.rad(0.5) -- 增加角度阈值
 
 -- 后端全局优化设置
-POSE_GRAPH.optimize_every_n_nodes = 1  -- 减少优化频率，提高稳定性
-POSE_GRAPH.constraint_builder.min_score = 0.9 -- 回环检测阈值
+POSE_GRAPH.optimize_every_n_nodes = 3  -- 减少优化频率，提高稳定性
+POSE_GRAPH.constraint_builder.min_score = 0.7 -- 回环检测阈值
 
 return options
