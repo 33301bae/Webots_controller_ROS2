@@ -72,10 +72,14 @@ class WebotsRemoteController(Node):
 
             self.backup_pending = False
             self.BACKUP_VELOCITY = -0.3
-            self.BACKUP_DISTANCE = 1.0
+            self.BACKUP_DISTANCE = 0.5
             self.backup_start_x = 0.0
             self.backup_start_y = 0.0
             self.backup_start_theta = 0.0
+
+            self.grasp_pending = False
+            self.grasp_stage = 0
+            self.grasp_timer = 0
             
             self.create_timer(self.timestep / 1000.0, self.simulation_step)
         except Exception as e:
@@ -278,7 +282,7 @@ class WebotsRemoteController(Node):
         self.align_target_yaw = msg.z
 
     def cmd_vel_callback(self, msg):
-        if self.alignment_pending:
+        if self.alignment_pending or self.grasp_pending or self.backup_pending:
             return
         self.motion_control.set_velocity(msg.linear.x, msg.linear.y, msg.angular.z)
 
@@ -307,10 +311,47 @@ class WebotsRemoteController(Node):
             if aligned:
                 self.alignment_pending = False
                 self.motion_control.reset_filter()
-                self.backup_pending = True
-                self.backup_start_x = self.x
-                self.backup_start_y = self.y
-                self.backup_start_theta = self.theta
+                self.grasp_pending = True
+                self.grasp_stage = 0
+                self.grasp_timer = 0
+
+        if self.grasp_pending:
+            step_ms = self.timestep
+            if self.grasp_stage == 0:
+                self.motion_control.gripper_release()
+                self.motion_control.arm_set_height('front_cardboard')
+                self.grasp_timer += 1
+                if self.grasp_timer * step_ms >= 6000:
+                    self.grasp_stage = 1
+                    self.grasp_timer = 0
+            elif self.grasp_stage == 1:
+                self.motion_control.gripper_grip()
+                self.grasp_timer += 1
+                if self.grasp_timer * step_ms >= 2000:
+                    self.grasp_stage = 2
+                    self.grasp_timer = 0
+            elif self.grasp_stage == 2:
+                self.motion_control.arm_set_height('back_plate_low')
+                self.grasp_timer += 1
+                if self.grasp_timer * step_ms >= 5000:
+                    self.grasp_stage = 3
+                    self.grasp_timer = 0
+            elif self.grasp_stage == 3:
+                self.motion_control.gripper_release()
+                self.grasp_timer += 1
+                if self.grasp_timer * step_ms >= 2000:
+                    self.grasp_stage = 4
+                    self.grasp_timer = 0
+            elif self.grasp_stage == 4:
+                self.motion_control.arm_reset()
+                self.grasp_timer += 1
+                if self.grasp_timer * step_ms >= 5000:
+                    self.grasp_pending = False
+                    self.grasp_timer = 0
+                    self.backup_pending = True
+                    self.backup_start_x = self.x
+                    self.backup_start_y = self.y
+                    self.backup_start_theta = self.theta
 
         if self.backup_pending:
             self.motion_control.set_velocity_no_filter(self.BACKUP_VELOCITY, 0.0, 0.0)
